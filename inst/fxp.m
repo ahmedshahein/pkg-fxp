@@ -311,9 +311,10 @@ classdef fxp
         if ~strcmp(obj1.rnd_method, obj2.rnd_method)
           error("ERR: Oveflow action of both operands is not identical.");
         end
-        res_S    = max(obj1.S, obj2.S);
-        res_WL   = max(obj1.WL, obj2.WL) + 1;
-        res_FL   = max(obj1.FL, obj2.FL);
+	res_S    = max(obj1.S, obj2.S);
+        res_IL   = max(obj1.IL, obj2.IL) + res_S + 1;
+	res_FL   = max(obj1.FL, obj2.FL);
+	res_WL   = res_IL + res_FL;
         res_vfxp = obj1.vfxp + obj2.vfxp;
         result   = fxp(res_vfxp, res_S, res_WL, res_FL, 'ovf_action', obj1.ovf_action, 'rnd_method', obj1.rnd_method);
       else
@@ -325,14 +326,15 @@ classdef fxp
     function result = minus(obj1, obj2)
       if ( (isa(obj1, 'fxp')) && (isa(obj2, 'fxp')) )
         if ~strcmp(obj1.ovf_action, obj2.ovf_action)
-        error("ERR: Oveflow action of both operands is not identical.");
+          error("ERR: Oveflow action of both operands is not identical.");
         end
         if ~strcmp(obj1.rnd_method, obj2.rnd_method)
           error("ERR: Oveflow action of both operands is not identical.");
         end
-        res_S    = max(obj1.S, obj2.S);
-        res_WL   = max(obj1.WL, obj2.WL) + 1;
-        res_FL   = max(obj1.FL, obj2.FL);
+        res_S    = 1;
+        res_IL   = max(obj1.IL, obj2.IL) + res_S + max(obj1.S, obj2.S);
+	res_FL   = max(obj1.FL, obj2.FL);
+        res_WL   = res_IL + res_FL;
         res_vfxp = obj1.vfxp - obj2.vfxp;
         result   = fxp(res_vfxp, res_S, res_WL, res_FL, 'ovf_action', obj1.ovf_action, 'rnd_method', obj1.rnd_method);
       else
@@ -349,8 +351,9 @@ classdef fxp
         if ~strcmp(obj1.rnd_method, obj2.rnd_method)
           error("ERR: Oveflow action of both operands is not identical.");
         end
-        res_S    = max(obj1.S, obj2.S);
-        res_WL   = obj1.WL + obj2.WL;
+        res_size = ceil(log2(columns(obj1.vfxp))); % inner dimension K
+	res_S    = max(obj1.S, obj2.S);
+        res_WL   = obj1.WL + obj2.WL + res_size;
         res_FL   = obj1.FL + obj2.FL;
         res_vfxp = obj1.vfxp * obj2.vfxp;
         result   = fxp(res_vfxp, res_S, res_WL, res_FL, 'ovf_action', obj1.ovf_action, 'rnd_method', obj1.rnd_method);
@@ -375,7 +378,7 @@ classdef fxp
       else
         error("ERR: Both addition arguments shall be fxp.");
       end
-    end %%mtimes    
+    end %%times    
 
     % Division
     function result = mrdivide(obj1, obj2)
@@ -387,15 +390,15 @@ classdef fxp
           error("ERR: Oveflow action of both operands is not identical.");
         end
         res_S    = max(obj1.S, obj2.S);
-        res_IL   = obj1.IL + obj2.FL + max(obj1.S, obj2.S);
+        res_IL   = obj1.IL + obj2.FL + res_S;
         res_FL   = obj2.IL + obj1.FL;
-        res_WL   = res_IL + res_FL;
+        res_WL   = res_IL + res_FL + res_S;
         res_vfxp = obj1.vfxp / obj2.vfxp;
         result   = fxp(res_vfxp, res_S, res_WL, res_FL, 'ovf_action', obj1.ovf_action, 'rnd_method', obj1.rnd_method);
       else
         error("ERR: Both addition arguments shall be fxp.");
       end
-    end %%rdivide
+    end %%mrdivide
     
     function result = rdivide(obj1, obj2)
       if ( (isa(obj1, 'fxp')) && (isa(obj2, 'fxp')) )
@@ -406,9 +409,9 @@ classdef fxp
           error("ERR: Oveflow action of both operands is not identical.");
         end
         res_S    = max(obj1.S, obj2.S);
-        res_IL   = obj1.IL + obj2.FL + max(obj1.S, obj2.S);
+        res_IL   = obj1.IL + obj2.FL + res_S;
         res_FL   = obj2.IL + obj1.FL;
-        res_WL   = res_IL + res_FL;
+        res_WL   = res_IL + res_FL + res_S;
         res_vfxp = obj1.vfxp ./ obj2.vfxp;
         result   = fxp(res_vfxp, res_S, res_WL, res_FL, 'ovf_action', obj1.ovf_action, 'rnd_method', obj1.rnd_method);
       else
@@ -425,10 +428,9 @@ classdef fxp
         if ~strcmp(obj1.rnd_method, obj2.rnd_method)
           error("ERR: Oveflow action of both operands is not identical.");
         end
-        res_S    = max(obj1.S, obj2.S);
-        res_IL   = obj1.IL + obj2.FL + max(obj1.S, obj2.S);
-        res_FL   = obj2.IL + obj1.FL;
-        res_WL   = res_IL + res_FL;
+        res_S    = obj2.S;
+        res_FL   = max(obj1.FL, obj2.FL);
+        res_WL   = obj2.IL + res_FL + res_S;
         res_vfxp = mod(obj1.vfxp, obj2.vfxp);
         result   = fxp(res_vfxp, res_S, res_WL, res_FL, 'ovf_action', obj1.ovf_action, 'rnd_method', obj1.rnd_method);
       else
@@ -537,7 +539,7 @@ classdef fxp
   %% =====================================================================
   methods
     function result = uminus(obj)
-      result = fxp(-obj.vfxp, obj.S, obj.WL, obj.FL, 'overflow', obj.ovf_action, 'rounding', obj.rnd_method);
+      result = fxp(-obj.vfxp, 1, obj.WL+1, obj.FL, 'ovf_action', obj.ovf_action, 'rnd_method', obj.rnd_method);
     end %%uminus
   end %% Logical
 
@@ -975,6 +977,40 @@ end %%classdef
 %! b = fxp([1.5,  0.5], 1, 8, 4);
 %! c = a ./ b;
 %! assert(c.vfxp, [2.0, -4.0], 1e-12)
+
+%% ---------------------------------------------------------------------
+%% Corner cases found by bit-true comparison against ac_fixed
+%% ---------------------------------------------------------------------
+
+%!test  % --- Corner: addition needs a carry bit and the widest integer part ---
+%! c = fxp(7.9375, 1, 8, 4) + fxp(7.9375, 1, 8, 4);  assert(c.vfxp, 15.875)
+%! c = fxp(-8, 1, 8, 4) + fxp(-128, 1, 8, 0);        assert(c.vfxp, -136)
+%! c = fxp(15.875, 0, 8, 4) + fxp(7.875, 1, 8, 4);   assert(c.vfxp, 23.75)
+
+%!test  % --- Corner: subtraction needs a carry bit and is always signed ---
+%! c = fxp(-8, 1, 8, 4) - fxp(7.9375, 1, 8, 4);      assert(c.vfxp, -15.9375)
+%! c = fxp(-8, 1, 8, 4) - fxp(15.9375, 0, 8, 4);     assert(c.vfxp, -23.9375)
+%! c = fxp(0, 0, 8, 0) - fxp(1, 0, 8, 0);            assert(c.vfxp, -1)
+
+%!test  % --- Corner: unary minus ---
+%! c = -fxp(1.5, 1, 8, 4);                           assert(c.vfxp, -1.5)
+%! c = -fxp(-8, 1, 8, 4);                            assert(c.vfxp, 8)
+%! c = -fxp(3, 0, 8, 4);                             assert(c.vfxp, -3)
+
+%!test  % --- Corner: most-negative value divided by -LSB ---
+%! c = fxp(-8, 1, 8, 4) /  fxp(-0.0625, 1, 8, 4);    assert(c.vfxp, 128)
+%! c = fxp(-8, 1, 8, 4) ./ fxp(-0.0625, 1, 8, 4);    assert(c.vfxp, 128)
+
+%!test  % --- Corner: matrix multiply accumulates K products ---
+%! c = fxp([-8 -8 -8 -8], 1, 8, 4) * fxp([-8; -8; -8; -8], 1, 8, 4);
+%! assert(c.vfxp, 256)                               % K=4 needs 2 growth bits
+%! c = fxp([1; 2; 3], 1, 8, 4) * fxp([1 2 3], 1, 8, 4);
+%! assert(c.WL, 16)                                  % outer product: K=1, no growth
+
+%!test  % --- Corner: modulo keeps the finer grid, fits |b|, takes the sign of b ---
+%! c = mod(fxp(1, 1, 16, 4), fxp(77/256, 1, 8, 8)); assert(c.vfxp, 25/256)
+%! c = mod(fxp(-8, 1, 8, 4), fxp(126, 1, 8, 0));     assert(c.vfxp, 118)
+%! c = mod(fxp(3, 1, 8, 4), fxp(-2, 1, 8, 4));       assert(c.vfxp, -1)
 
 %!test  % --- Comparison: == and ~= ---
 %! a = fxp(1.5,  1, 8, 4);
